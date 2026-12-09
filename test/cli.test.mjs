@@ -204,3 +204,33 @@ test('brief export cannot write mixed-case receipt paths or overwrite an existin
   assert.equal(cli(['brief', '--output', 'handoff.md'], dir).status, 2);
   assert.equal(await readFile(join(dir, 'handoff.md'), 'utf8'), 'existing user text');
 });
+
+test('verify can report just receipts that need attention', async () => {
+  const dir = await repo();
+  const args = ['verify', '--issues-only', '--json'];
+  assert.equal(cli(args, dir).status, 1);
+  assert.equal(cli(['run', '--check', 'tests', '--', process.execPath, '-e', 'process.exit(0)'], dir).status, 0);
+  const clean = cli(args, dir);
+  assert.equal(clean.status, 0, clean.stderr);
+  assert.deepEqual(json(clean), []);
+  await writeFile(join(dir, 'app.txt'), 'changed\n');
+  const stale = cli(args, dir);
+  assert.equal(stale.status, 1);
+  assert.equal(json(stale).length, 1);
+});
+
+test('verify can select a check ID without hiding malformed receipts', async () => {
+  const dir = await repo();
+  for (const id of ['lint', 'tests']) {
+    assert.equal(cli(['run', '--check', id, '--', process.execPath, '-e', ''], dir).status, 0);
+  }
+  const selected = cli(['verify', '--json', '--check', 'lint'], dir);
+  assert.equal(selected.status, 0, selected.stderr);
+  assert.deepEqual(json(selected).map(item => item.checkId), ['lint']);
+  const clean = cli(['verify', '--json', '--check', 'lint', '--issues-only'], dir);
+  assert.equal(clean.status, 0);
+  assert.deepEqual(json(clean), []);
+  assert.equal(cli(['verify', '--check', 'other'], dir).status, 1);
+  await writeFile(join(dir, '.repoproof', 'receipts', 'invalid.json'), '{');
+  assert.equal(cli(['verify', '--check', 'lint'], dir).status, 2);
+});

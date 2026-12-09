@@ -21,6 +21,8 @@ English | [中文](README_ZH.md)
 - Create Chinese, English, or JSON briefs that distinguish evidence from self-reported completion.
 - Keep receipts local, with bounded previews and best-effort credential redaction.
 
+`repoproof verify --issues-only --json` emits only receipts that require attention. An empty list exits successfully when all receipts passed and their snapshots still match. A project without receipts retains exit code 1.
+
 ## Quick Start
 
 
@@ -133,3 +135,5 @@ CI is configured for Windows, macOS, and Linux with Node.js 24 and 26. [Platform
 ## Contributing and license
 
 Run the tests before contributing and add behavior-focused regressions for changes. Licensed under the [MIT License](LICENSE).
+
+Use `repoproof verify --check lint` to report receipts from a single named check. No matching receipts returns 1. Invalid receipts remain visible and return 2 even when filtering.

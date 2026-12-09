@@ -21,6 +21,8 @@
 - 生成中文、英文或 JSON 简报，区分执行证据与自述完成。
 - 收据保存在本地，输出摘要有大小限制，并尽力遮盖常见凭据。
 
+`repoproof verify --issues-only --json` 只列出需要处理的收据。已有检查全部通过且快照一致时输出空列表并成功退出；从未记录收据时仍返回 1。
+
 ## 快速开始
 
 
@@ -144,3 +146,5 @@ node scripts/smoke-package.mjs ./repoproof-0.1.0.tgz
 ## 贡献与许可
 
 贡献前请运行测试，并为行为变动增加能观察真实结果的回归测试。项目使用 [MIT License](LICENSE)。
+
+用 `repoproof verify --check lint` 核对指定检查项的收据。无匹配收据时退出码为 1，损坏的收据仍然可见并返回 2。
