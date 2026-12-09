@@ -218,3 +218,19 @@ test('verify can report just receipts that need attention', async () => {
   assert.equal(stale.status, 1);
   assert.equal(json(stale).length, 1);
 });
+
+test('verify can select a check ID without hiding malformed receipts', async () => {
+  const dir = await repo();
+  for (const id of ['lint', 'tests']) {
+    assert.equal(cli(['run', '--check', id, '--', process.execPath, '-e', ''], dir).status, 0);
+  }
+  const selected = cli(['verify', '--json', '--check', 'lint'], dir);
+  assert.equal(selected.status, 0, selected.stderr);
+  assert.deepEqual(json(selected).map(item => item.checkId), ['lint']);
+  const clean = cli(['verify', '--json', '--check', 'lint', '--issues-only'], dir);
+  assert.equal(clean.status, 0);
+  assert.deepEqual(json(clean), []);
+  assert.equal(cli(['verify', '--check', 'other'], dir).status, 1);
+  await writeFile(join(dir, '.repoproof', 'receipts', 'invalid.json'), '{');
+  assert.equal(cli(['verify', '--check', 'lint'], dir).status, 2);
+});
