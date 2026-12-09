@@ -8,7 +8,7 @@ const HELP = `RepoProof 0.1.0 — 本地检查收据与代码交接
 用法：
   repoproof init --goal "项目目标" [--cwd 目录]
   repoproof run --check tests [--include 相对路径] [--timeout 毫秒] -- 程序 参数...
-  repoproof verify [收据.json] [--cwd 目录] [--json]
+  repoproof verify [收据.json] [--cwd 目录] [--json] [--issues-only]
   repoproof brief [--task 清单.json] [--lang zh|en] [--history 最近记录数] [--json] [--output 相对文件]
   repoproof --help | --version
 
@@ -25,7 +25,7 @@ class CliError extends Error {
 interface Options {
   action: string; cwd: string; check?: string; goal?: string; timeout: number;
   include: string[]; json: boolean; lang: 'zh' | 'en'; task?: string;
-  output?: string; history?: number; positionals: string[]; command: string[];
+  issuesOnly?: boolean; output?: string; history?: number; positionals: string[]; command: string[];
 }
 
 function parse(args: string[]): Options {
@@ -37,7 +37,7 @@ function parse(args: string[]): Options {
   const allowed: Record<string, Set<string>> = {
     init: new Set(['--cwd', '--goal']),
     run: new Set(['--cwd', '--check', '--timeout', '--include', '--json']),
-    verify: new Set(['--cwd', '--json']),
+    verify: new Set(['--cwd', '--json', '--issues-only']),
     brief: new Set(['--cwd', '--task', '--lang', '--history', '--json', '--output']),
   };
   if (!allowed[action]) throw new CliError('未知命令。运行 repoproof --help 查看用法。');
@@ -54,6 +54,7 @@ function parse(args: string[]): Options {
     if (!allowed[action].has(arg)) throw new CliError('未知或不适用的选项。运行 repoproof --help 查看用法。');
     if (seen.has(arg) && arg !== '--include') throw new CliError('同一选项只能提供一次。');
     seen.add(arg);
+    if (arg === '--issues-only') { options.issuesOnly = true; continue; }
     if (arg === '--json') { options.json = true; continue; }
     const value = args[++i];
     if (value === undefined || value === '--' || !value.length) throw new CliError('选项缺少值。');
@@ -195,7 +196,9 @@ export async function main(args: string[]): Promise<number> {
     const results = entries.map(entry => entry.verification);
     const { renderVerification, renderBriefData, briefData } = await import('./report.ts');
     if (options.action === 'verify') {
-      process.stdout.write(options.json ? JSON.stringify(results, null, 2) + '\n' : renderVerification(results, options.lang) + '\n');
+      const visible = options.issuesOnly ? results.filter(result => statusCode([result]) !== 0) : results;
+      const text = options.issuesOnly && !visible.length && results.length ? '所有检查均已通过且快照一致。' : renderVerification(visible, options.lang);
+      process.stdout.write(options.json ? JSON.stringify(visible, null, 2) + '\n' : text + '\n');
       return statusCode(results);
     }
     const { loadManifest } = await import('./manifest.ts');

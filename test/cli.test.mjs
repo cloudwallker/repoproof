@@ -204,3 +204,17 @@ test('brief export cannot write mixed-case receipt paths or overwrite an existin
   assert.equal(cli(['brief', '--output', 'handoff.md'], dir).status, 2);
   assert.equal(await readFile(join(dir, 'handoff.md'), 'utf8'), 'existing user text');
 });
+
+test('verify can report just receipts that need attention', async () => {
+  const dir = await repo();
+  const args = ['verify', '--issues-only', '--json'];
+  assert.equal(cli(args, dir).status, 1);
+  assert.equal(cli(['run', '--check', 'tests', '--', process.execPath, '-e', 'process.exit(0)'], dir).status, 0);
+  const clean = cli(args, dir);
+  assert.equal(clean.status, 0, clean.stderr);
+  assert.deepEqual(json(clean), []);
+  await writeFile(join(dir, 'app.txt'), 'changed\n');
+  const stale = cli(args, dir);
+  assert.equal(stale.status, 1);
+  assert.equal(json(stale).length, 1);
+});
