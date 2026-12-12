@@ -148,3 +148,5 @@ node scripts/smoke-package.mjs ./repoproof-0.1.0.tgz
 贡献前请运行测试，并为行为变动增加能观察真实结果的回归测试。项目使用 [MIT License](LICENSE)。
 
 用 `repoproof verify --check lint` 核对指定检查项的收据。无匹配收据时退出码为 1，损坏的收据仍然可见并返回 2。
+
+`repoproof verify --latest --issues-only` 按检查 ID 只看最近一次执行。重试成功后旧失败不再影响状态，损坏的收据仍会显示并返回退出码 2。

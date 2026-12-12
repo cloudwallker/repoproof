@@ -42,6 +42,19 @@ function select(entries: Entry[]): Entry | undefined {
   return entries.findLast(entry => entry.verification.freshness === 'invalid' && !Number.isFinite(finished(entry))) ?? latest ?? entries.at(-1);
 }
 
+export function latestChecks(entries: Entry[]): Entry[] {
+  const groups = new Map<string, Entry[]>();
+  for (const entry of entries) {
+    if (entry.verification.freshness === 'invalid') continue;
+    const id = entry.verification.checkId;
+    const group = groups.get(id) ?? [];
+    group.push(entry);
+    groups.set(id, group);
+  }
+  const latest = new Set(Array.from(groups.values(), select));
+  return entries.filter(entry => entry.verification.freshness === 'invalid' || latest.has(entry));
+}
+
 function summary(id: string, title: string, entry?: Entry, verificationOnly = false): CheckSummary {
   if (!entry || (!verificationOnly && entry.receipt === null && entry.verification.freshness !== 'invalid')) return { id, title, execution: 'unknown', freshness: 'unverifiable', receiptId: null, reasons: ['缺少执行记录 / Missing execution record.'], changes: [], scope: null };
   const value = entry.verification;

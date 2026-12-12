@@ -8,7 +8,7 @@ const HELP = `RepoProof 0.1.0 — 本地检查收据与代码交接
 用法：
   repoproof init --goal "项目目标" [--cwd 目录]
   repoproof run --check tests [--include 相对路径] [--timeout 毫秒] -- 程序 参数...
-  repoproof verify [收据.json] [--cwd 目录] [--json] [--issues-only] [--check ID]
+  repoproof verify [收据.json] [--cwd 目录] [--json] [--issues-only] [--latest] [--check ID]
   repoproof brief [--task 清单.json] [--lang zh|en] [--history 最近记录数] [--json] [--output 相对文件]
   repoproof --help | --version
 
@@ -25,7 +25,7 @@ class CliError extends Error {
 interface Options {
   action: string; cwd: string; check?: string; goal?: string; timeout: number;
   include: string[]; json: boolean; lang: 'zh' | 'en'; task?: string;
-  issuesOnly?: boolean; output?: string; history?: number; positionals: string[]; command: string[];
+  issuesOnly?: boolean; latest?: boolean; output?: string; history?: number; positionals: string[]; command: string[];
 }
 
 function parse(args: string[]): Options {
@@ -37,7 +37,7 @@ function parse(args: string[]): Options {
   const allowed: Record<string, Set<string>> = {
     init: new Set(['--cwd', '--goal']),
     run: new Set(['--cwd', '--check', '--timeout', '--include', '--json']),
-    verify: new Set(['--cwd', '--json', '--issues-only', '--check']),
+    verify: new Set(['--cwd', '--json', '--issues-only', '--latest', '--check']),
     brief: new Set(['--cwd', '--task', '--lang', '--history', '--json', '--output']),
   };
   if (!allowed[action]) throw new CliError('未知命令。运行 repoproof --help 查看用法。');
@@ -54,6 +54,7 @@ function parse(args: string[]): Options {
     if (!allowed[action].has(arg)) throw new CliError('未知或不适用的选项。运行 repoproof --help 查看用法。');
     if (seen.has(arg) && arg !== '--include') throw new CliError('同一选项只能提供一次。');
     seen.add(arg);
+    if (arg === '--latest') { options.latest = true; continue; }
     if (arg === '--issues-only') { options.issuesOnly = true; continue; }
     if (arg === '--json') { options.json = true; continue; }
     const value = args[++i];
@@ -194,7 +195,8 @@ export async function main(args: string[]): Promise<number> {
       return receipt.after && !receipt.before.issues.length && !receipt.after.issues.length && receipt.before.digest === receipt.after.digest ? 0 : 1;
     }
     const entries = await entriesFor(root, options.positionals[0]);
-    const results = entries.map(entry => entry.verification).filter(result =>
+    const { latestChecks } = await import('./report.ts');
+    const results = (options.latest ? latestChecks(entries) : entries).map(entry => entry.verification).filter(result =>
       !options.check || result.checkId === options.check || result.freshness === 'invalid');
     const { renderVerification, renderBriefData, briefData } = await import('./report.ts');
     if (options.action === 'verify') {

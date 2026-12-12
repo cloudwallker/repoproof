@@ -137,3 +137,5 @@ CI is configured for Windows, macOS, and Linux with Node.js 24 and 26. [Platform
 Run the tests before contributing and add behavior-focused regressions for changes. Licensed under the [MIT License](LICENSE).
 
 Use `repoproof verify --check lint` to report receipts from a single named check. No matching receipts returns 1. Invalid receipts remain visible and return 2 even when filtering.
+
+`repoproof verify --latest --issues-only` checks the most recent execution of each check ID. A successful retry supersedes earlier failures. Invalid receipts remain visible and return exit code 2.

@@ -234,3 +234,18 @@ test('verify can select a check ID without hiding malformed receipts', async () 
   await writeFile(join(dir, '.repoproof', 'receipts', 'invalid.json'), '{');
   assert.equal(cli(['verify', '--check', 'lint'], dir).status, 2);
 });
+
+test('latest verifies the newest execution per check while retaining invalid records', async () => {
+  const dir = await repo();
+  const run = (id, code) => cli(['run', '--check', id, '--', process.execPath, '-e', 'process.exit(' + code + ')'], dir);
+  assert.equal(run('lint', 1).status, 1);
+  assert.equal(run('lint', 0).status, 0);
+  assert.equal(run('tests', 1).status, 1);
+  const args = ['verify', '--latest', '--json'];
+  assert.equal(json(cli(args, dir)).length, 2);
+  assert.deepEqual(json(cli([...args, '--issues-only'], dir)).map(r => r.checkId), ['tests']);
+  assert.equal(cli([...args, '--check', 'lint'], dir).status, 0);
+  assert.equal(cli(['verify', '--check', 'lint'], dir).status, 1);
+  await writeFile(join(dir, '.repoproof', 'receipts', 'invalid.json'), '{');
+  assert.equal(cli([...args, '--check', 'lint'], dir).status, 2);
+});
