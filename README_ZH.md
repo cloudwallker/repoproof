@@ -150,3 +150,5 @@ node scripts/smoke-package.mjs ./repoproof-0.1.0.tgz
 用 `repoproof verify --check lint` 核对指定检查项的收据。无匹配收据时退出码为 1，损坏的收据仍然可见并返回 2。
 
 `repoproof verify --latest --issues-only` 按检查 ID 只看最近一次执行。重试成功后旧失败不再影响状态，损坏的收据仍会显示并返回退出码 2。
+
+`repoproof verify --lang en --latest` 可以用英文查看核验结果和后续建议。加上 `--issues-only` 可隐藏已通过的检查。

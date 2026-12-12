@@ -227,6 +227,12 @@ test('verify can select a check ID without hiding malformed receipts', async () 
   const selected = cli(['verify', '--json', '--check', 'lint'], dir);
   assert.equal(selected.status, 0, selected.stderr);
   assert.deepEqual(json(selected).map(item => item.checkId), ['lint']);
+  const english = cli(['verify', '--lang', 'en', '--latest', '--check', 'lint'], dir);
+  assert.equal(english.status, 0);
+  assert.match(english.stdout, /RepoProof receipt verification/);
+  assert.match(english.stdout, /Next steps/);
+  assert.match(cli(['verify', '--issues-only', '--lang', 'en'], dir).stdout, /All checks passed and snapshots match/);
+  assert.equal(cli(['verify', '--lang', 'xx'], dir).status, 2);
   const clean = cli(['verify', '--json', '--check', 'lint', '--issues-only'], dir);
   assert.equal(clean.status, 0);
   assert.deepEqual(json(clean), []);

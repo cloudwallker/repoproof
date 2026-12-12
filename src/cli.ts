@@ -8,7 +8,7 @@ const HELP = `RepoProof 0.1.0 — 本地检查收据与代码交接
 用法：
   repoproof init --goal "项目目标" [--cwd 目录]
   repoproof run --check tests [--include 相对路径] [--timeout 毫秒] -- 程序 参数...
-  repoproof verify [收据.json] [--cwd 目录] [--json] [--issues-only] [--latest] [--check ID]
+  repoproof verify [收据.json] [--cwd 目录] [--json] [--lang zh|en] [--issues-only] [--latest] [--check ID]
   repoproof brief [--task 清单.json] [--lang zh|en] [--history 最近记录数] [--json] [--output 相对文件]
   repoproof --help | --version
 
@@ -37,7 +37,7 @@ function parse(args: string[]): Options {
   const allowed: Record<string, Set<string>> = {
     init: new Set(['--cwd', '--goal']),
     run: new Set(['--cwd', '--check', '--timeout', '--include', '--json']),
-    verify: new Set(['--cwd', '--json', '--issues-only', '--latest', '--check']),
+    verify: new Set(['--cwd', '--lang', '--json', '--issues-only', '--latest', '--check']),
     brief: new Set(['--cwd', '--task', '--lang', '--history', '--json', '--output']),
   };
   if (!allowed[action]) throw new CliError('未知命令。运行 repoproof --help 查看用法。');
@@ -201,7 +201,8 @@ export async function main(args: string[]): Promise<number> {
     const { renderVerification, renderBriefData, briefData } = await import('./report.ts');
     if (options.action === 'verify') {
       const visible = options.issuesOnly ? results.filter(result => statusCode([result]) !== 0) : results;
-      const text = options.issuesOnly && !visible.length && results.length ? '所有检查均已通过且快照一致。' : renderVerification(visible, options.lang);
+      const text = options.issuesOnly && !visible.length && results.length ? (options.lang === 'en'
+        ? 'All checks passed and snapshots match.' : '所有检查均已通过且快照一致。') : renderVerification(visible, options.lang);
       process.stdout.write(options.json ? JSON.stringify(visible, null, 2) + '\n' : text + '\n');
       return statusCode(results);
     }

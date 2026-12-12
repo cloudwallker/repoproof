@@ -139,3 +139,5 @@ Run the tests before contributing and add behavior-focused regressions for chang
 Use `repoproof verify --check lint` to report receipts from a single named check. No matching receipts returns 1. Invalid receipts remain visible and return 2 even when filtering.
 
 `repoproof verify --latest --issues-only` checks the most recent execution of each check ID. A successful retry supersedes earlier failures. Invalid receipts remain visible and return exit code 2.
+
+Run `repoproof verify --lang en --latest` to read verification results and follow-up steps in English. Add `--issues-only` to hide passing checks.
