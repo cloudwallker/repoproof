@@ -141,3 +141,7 @@ Use `repoproof verify --check lint` to report receipts from a single named check
 `repoproof verify --latest --issues-only` checks the most recent execution of each check ID. A successful retry supersedes earlier failures. Invalid receipts remain visible and return exit code 2.
 
 Run `repoproof verify --lang en --latest` to read verification results and follow-up steps in English. Add `--issues-only` to hide passing checks.
+
+## Summarize receipt health
+
+`repoproof verify --latest --summary` prints JSON counts for execution and snapshot freshness separately, without paths or check names. It also works with `--check`. Invalid receipts remain visible in the counts and return 2. Use `--issues-only` separately for the underlying details.

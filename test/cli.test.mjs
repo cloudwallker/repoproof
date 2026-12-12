@@ -249,9 +249,16 @@ test('latest verifies the newest execution per check while retaining invalid rec
   assert.equal(run('tests', 1).status, 1);
   const args = ['verify', '--latest', '--json'];
   assert.equal(json(cli(args, dir)).length, 2);
+  const summary = cli([...args, '--summary'], dir);
+  assert.equal(summary.status, 1);
+  assert.deepEqual(json(summary), {total: 2, execution: {passed: 1, failed: 1}, freshness: {unchanged: 2}});
+  assert.equal(cli([...args, '--summary', '--issues-only'], dir).status, 2);
   assert.deepEqual(json(cli([...args, '--issues-only'], dir)).map(r => r.checkId), ['tests']);
   assert.equal(cli([...args, '--check', 'lint'], dir).status, 0);
   assert.equal(cli(['verify', '--check', 'lint'], dir).status, 1);
   await writeFile(join(dir, '.repoproof', 'receipts', 'invalid.json'), '{');
   assert.equal(cli([...args, '--check', 'lint'], dir).status, 2);
+  const invalid = cli([...args, '--check', 'lint', '--summary'], dir);
+  assert.equal(invalid.status, 2);
+  assert.equal(json(invalid).freshness.invalid, 1);
 });

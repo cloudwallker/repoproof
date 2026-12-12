@@ -152,3 +152,7 @@ node scripts/smoke-package.mjs ./repoproof-0.1.0.tgz
 `repoproof verify --latest --issues-only` 按检查 ID 只看最近一次执行。重试成功后旧失败不再影响状态，损坏的收据仍会显示并返回退出码 2。
 
 `repoproof verify --lang en --latest` 可以用英文查看核验结果和后续建议。加上 `--issues-only` 可隐藏已通过的检查。
+
+## 汇总收据状态
+
+`repoproof verify --latest --summary` 分别统计执行状态和快照新鲜度，输出 JSON，不列出路径与检查名。可配合 `--check`。损坏收据仍会计数并返回 2。查看具体问题时单独使用 `--issues-only`。
