@@ -156,3 +156,7 @@ node scripts/smoke-package.mjs ./repoproof-0.1.0.tgz
 ## 汇总收据状态
 
 `repoproof verify --latest --summary` 分别统计执行状态和快照新鲜度，输出 JSON，不列出路径与检查名。可配合 `--check`。损坏收据仍会计数并返回 2。查看具体问题时单独使用 `--issues-only`。
+
+## 追踪文件改动影响的检查
+
+`repoproof verify --latest --impact` 按变更路径列出需要复核的检查 ID，JSON 中每个路径的 ID 会去重。`issuesWithoutChanges` 单列有异常但没有路径变更记录的检查。去掉 `--latest` 可纳入历史收据。退出码沿用原验证结果。

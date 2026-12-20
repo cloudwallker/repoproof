@@ -262,3 +262,21 @@ test('latest verifies the newest execution per check while retaining invalid rec
   assert.equal(invalid.status, 2);
   assert.equal(json(invalid).freshness.invalid, 1);
 });
+
+test('impact links changed paths to checks and retains issues with no file change', async () => {
+  const dir = await repo();
+  for (const id of ['tests', 'lint', 'lint']) {
+    assert.equal(cli(['run', '--check', id, '--', process.execPath, '-e', ''], dir).status, 0);
+  }
+  await writeFile(join(dir, 'app.txt'), 'revised');
+  assert.equal(cli(['run', '--check', 'build', '--', process.execPath, '-e', 'process.exit(1)'], dir).status, 1);
+  const args = ['verify', '--impact'];
+  const view = cli(args, dir);
+  assert.equal(view.status, 1);
+  assert.deepEqual(json(view), {
+    changes: [{ path: 'app.txt', checks: ['lint', 'tests'] }],
+    issuesWithoutChanges: ['build'],
+  });
+  assert.equal(cli([...args, '--summary'], dir).status, 2);
+  assert.deepEqual(json(cli([...args, '--latest', '--check', 'tests'], dir)).changes[0].checks, ['tests']);
+});

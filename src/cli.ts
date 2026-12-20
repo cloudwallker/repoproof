@@ -8,7 +8,7 @@ const HELP = `RepoProof 0.1.0 — 本地检查收据与代码交接
 用法：
   repoproof init --goal "项目目标" [--cwd 目录]
   repoproof run --check tests [--include 相对路径] [--timeout 毫秒] -- 程序 参数...
-  repoproof verify [收据.json] [--cwd 目录] [--json] [--lang zh|en] [--issues-only | --summary] [--latest] [--check ID]
+  repoproof verify [收据.json] [--cwd 目录] [--json] [--lang zh|en] [--issues-only | --summary | --impact] [--latest] [--check ID]
   repoproof brief [--task 清单.json] [--lang zh|en] [--history 最近记录数] [--json] [--output 相对文件]
   repoproof --help | --version
 
@@ -25,7 +25,7 @@ class CliError extends Error {
 interface Options {
   action: string; cwd: string; check?: string; goal?: string; timeout: number;
   include: string[]; json: boolean; lang: 'zh' | 'en'; task?: string;
-  summary?: boolean; issuesOnly?: boolean; latest?: boolean; output?: string; history?: number; positionals: string[]; command: string[];
+  impact?: boolean; summary?: boolean; issuesOnly?: boolean; latest?: boolean; output?: string; history?: number; positionals: string[]; command: string[];
 }
 
 function parse(args: string[]): Options {
@@ -37,7 +37,7 @@ function parse(args: string[]): Options {
   const allowed: Record<string, Set<string>> = {
     init: new Set(['--cwd', '--goal']),
     run: new Set(['--cwd', '--check', '--timeout', '--include', '--json']),
-    verify: new Set(['--cwd', '--lang', '--json', '--issues-only', '--summary', '--latest', '--check']),
+    verify: new Set(['--cwd', '--lang', '--json', '--issues-only', '--summary', '--impact', '--latest', '--check']),
     brief: new Set(['--cwd', '--task', '--lang', '--history', '--json', '--output']),
   };
   if (!allowed[action]) throw new CliError('未知命令。运行 repoproof --help 查看用法。');
@@ -54,6 +54,7 @@ function parse(args: string[]): Options {
     if (!allowed[action].has(arg)) throw new CliError('未知或不适用的选项。运行 repoproof --help 查看用法。');
     if (seen.has(arg) && arg !== '--include') throw new CliError('同一选项只能提供一次。');
     seen.add(arg);
+    if (arg === '--impact') { options.impact = true; continue; }
     if (arg === '--summary') { options.summary = true; continue; }
     if (arg === '--latest') { options.latest = true; continue; }
     if (arg === '--issues-only') { options.issuesOnly = true; continue; }
@@ -81,6 +82,7 @@ function parse(args: string[]): Options {
       options.lang = value;
     }
   }
+  if (options.impact && (options.summary || options.issuesOnly)) throw new CliError('--impact 不能与 --summary 或 --issues-only 同时使用。');
   if (options.summary && options.issuesOnly) throw new CliError('--summary 与 --issues-only 不能同时使用。');
   if (options.positionals.length > (action === 'verify' ? 1 : 0)) throw new CliError('多余的位置参数。执行命令必须放在 run 的 -- 后。');
   if (options.include.length > 1000) throw new CliError('纳入路径数量超出上限。');
@@ -202,6 +204,23 @@ export async function main(args: string[]): Promise<number> {
       !options.check || result.checkId === options.check || result.freshness === 'invalid');
     const { renderVerification, renderBriefData, briefData } = await import('./report.ts');
     if (options.action === 'verify') {
+      if (options.impact) {
+        const paths = new Map<string, Set<string>>();
+        const other = new Set<string>();
+        for (const row of results) {
+          if (!row.changes.length && statusCode([row]) !== 0) other.add(row.checkId);
+          for (const change of row.changes) {
+            const ids = paths.get(change.path) ?? new Set<string>();
+            ids.add(row.checkId);
+            paths.set(change.path, ids);
+          }
+        }
+        const changes = [...paths.keys()].sort().map(path => ({
+          path, checks: [...paths.get(path)!].sort(),
+        }));
+        process.stdout.write(JSON.stringify({ changes, issuesWithoutChanges: [...other].sort() }) + '\n');
+        return statusCode(results);
+      }
       if (options.summary) {
         const execution: Record<string, number> = {};
         const freshness: Record<string, number> = {};

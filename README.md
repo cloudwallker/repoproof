@@ -145,3 +145,7 @@ Run `repoproof verify --lang en --latest` to read verification results and follo
 ## Summarize receipt health
 
 `repoproof verify --latest --summary` prints JSON counts for execution and snapshot freshness separately, without paths or check names. It also works with `--check`. Invalid receipts remain visible in the counts and return 2. Use `--issues-only` separately for the underlying details.
+
+## Trace stale checks to files
+
+`repoproof verify --latest --impact` groups changed paths by their affected check IDs in JSON. Each path lists distinct checks. `issuesWithoutChanges` also lists checks with a problem but no reported path change. Omit `--latest` to include historical receipts. The verification exit code is unchanged.
